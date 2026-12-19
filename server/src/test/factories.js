@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
+import Incident from "../models/Incident.js";
 
 let seq = 0;
 
@@ -27,4 +28,26 @@ export function authHeader(user) {
     { expiresIn: "1h" }
   );
   return { Authorization: `Bearer ${token}` };
+}
+
+export async function makeIncident({
+  reporter,
+  assignee = null,
+  ...fields
+} = {}) {
+  if (!reporter) {
+    reporter = await makeUser({ role: "Admin", name: "Reporter" });
+  }
+  const reporterId = reporter._id ?? reporter;
+  const assigneeId = assignee?._id ?? assignee;
+  return Incident.create({
+    title: "Test incident",
+    description: "Test description",
+    service: "Test Service",
+    severity: "Medium",
+    status: "Open",
+    reporter: reporterId,
+    assignee: assigneeId,
+    ...fields,
+  });
 }

@@ -2,6 +2,8 @@ import express from "express";
 import cors from "cors";
 import mongoose from "mongoose";
 import authRoutes from "./routes/authRoutes.js";
+import userRoutes from "./routes/userRoutes.js";
+import incidentRoutes from "./routes/incidentRoutes.js";
 
 const app = express();
 
@@ -27,6 +29,8 @@ app.get("/api/health", (_req, res) => {
 
 // API routes
 app.use("/api/auth", authRoutes);
+app.use("/api/users", userRoutes);
+app.use("/api/incidents", incidentRoutes);
 
 // 404 handler
 app.use((req, res) => {
