@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Pencil, Play, CheckCircle2, Trash2 } from "lucide-react";
 import { useAuth } from "../auth/AuthContext.jsx";
 import {
@@ -18,6 +18,9 @@ import {
   updateSeverity,
   assignIncident,
   startInvestigation,
+  resolveIncident,
+  deleteIncident,
+  addNote,
 } from "../api/incidents.js";
 import { fetchEngineers } from "../api/users.js";
 import { getErrorMessage } from "../api/client.js";
@@ -26,16 +29,20 @@ import Button from "../components/ui/Button.jsx";
 import Card from "../components/ui/Card.jsx";
 import Select from "../components/ui/Select.jsx";
 import Skeleton from "../components/ui/Skeleton.jsx";
+import Textarea from "../components/ui/Textarea.jsx";
 import { SeverityPill } from "../components/incidents/SeverityPill.jsx";
 import { StatusPill } from "../components/incidents/StatusPill.jsx";
 import { AgeBadge } from "../components/incidents/AgeBadge.jsx";
 import { ActivityTimeline } from "../components/incidents/ActivityTimeline.jsx";
 import { EditIncidentDialog } from "../components/incidents/EditIncidentDialog.jsx";
+import { ResolveDialog } from "../components/incidents/ResolveDialog.jsx";
+import { DeleteDialog } from "../components/incidents/DeleteDialog.jsx";
 
 export default function IncidentDetailPage() {
   const { id } = useParams();
   const { user } = useAuth();
   const toast = useToast();
+  const navigate = useNavigate();
 
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -43,8 +50,14 @@ export default function IncidentDetailPage() {
   const [engineers, setEngineers] = useState([]);
   const [editOpen, setEditOpen] = useState(false);
   const [resolveOpen, setResolveOpen] = useState(false);
+  const [resolveError, setResolveError] = useState("");
+  const [resolving, setResolving] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+  const [deleting, setDeleting] = useState(false);
   const [pending, setPending] = useState("");
+  const [noteText, setNoteText] = useState("");
+  const [postingNote, setPostingNote] = useState(false);
 
   const load = useCallback(
     async (silent = false) => {
@@ -133,6 +146,53 @@ export default function IncidentDetailPage() {
     );
     if (ok) setEditOpen(false);
     return ok;
+  }
+
+  async function handleResolve(notes) {
+    setResolving(true);
+    try {
+      await resolveIncident(id, notes);
+      setResolveOpen(false);
+      toast.success("Incident resolved");
+      await load(true);
+    } catch (err) {
+      setResolveError(
+        getErrorMessage(err, "Could not resolve incident")
+      );
+    } finally {
+      setResolving(false);
+    }
+  }
+
+  async function handleDelete() {
+    setDeleting(true);
+    try {
+      await deleteIncident(id);
+      setDeleteOpen(false);
+      toast.success("Incident deleted");
+      navigate("/incidents");
+    } catch (err) {
+      setDeleteError(getErrorMessage(err, "Could not delete incident"));
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  async function handlePostNote(event) {
+    event?.preventDefault();
+    const trimmed = noteText.trim();
+    if (!trimmed || postingNote) return;
+    setPostingNote(true);
+    try {
+      await addNote(id, trimmed);
+      setNoteText("");
+      toast.success("Note added");
+      await load(true);
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Could not add note"));
+    } finally {
+      setPostingNote(false);
+    }
   }
 
   if (loading) {
@@ -284,7 +344,10 @@ export default function IncidentDetailPage() {
             {showResolve && (
               <Button
                 size="sm"
-                onClick={() => setResolveOpen(true)}
+                onClick={() => {
+                  setResolveError("");
+                  setResolveOpen(true);
+                }}
                 className="bg-emerald-600 hover:bg-emerald-500"
               >
                 <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
@@ -296,7 +359,10 @@ export default function IncidentDetailPage() {
               <Button
                 variant="danger"
                 size="sm"
-                onClick={() => setDeleteOpen(true)}
+                onClick={() => {
+                  setDeleteError("");
+                  setDeleteOpen(true);
+                }}
               >
                 <Trash2 className="h-4 w-4" aria-hidden="true" />
                 Delete
@@ -314,6 +380,37 @@ export default function IncidentDetailPage() {
           {data.description}
         </p>
       </Card>
+
+      {data.status !== "Resolved" && canChangeStatus(user, data) && (
+        <Card>
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+            Investigation notes
+          </h2>
+          <form onSubmit={handlePostNote} className="mt-3 space-y-3">
+            <label htmlFor="add-note" className="sr-only">
+              Add a note
+            </label>
+            <Textarea
+              id="add-note"
+              aria-label="Add a note"
+              rows={3}
+              value={noteText}
+              onChange={(event) => setNoteText(event.target.value)}
+              placeholder="Share findings, hypotheses, or next steps..."
+            />
+            <div className="flex justify-end">
+              <Button
+                type="submit"
+                size="sm"
+                disabled={!noteText.trim() || postingNote}
+                loading={postingNote}
+              >
+                Post note
+              </Button>
+            </div>
+          </form>
+        </Card>
+      )}
 
       {data.status === "Resolved" && (
         <Card className="border-emerald-200 bg-emerald-50/40">
@@ -338,6 +435,24 @@ export default function IncidentDetailPage() {
         onOpenChange={setEditOpen}
         incident={data}
         onSaved={handleSaveEdit}
+      />
+
+      <ResolveDialog
+        open={resolveOpen}
+        onOpenChange={setResolveOpen}
+        incidentTitle={data.title}
+        submitting={resolving}
+        error={resolveError}
+        onSubmit={handleResolve}
+      />
+
+      <DeleteDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        incidentTitle={data.title}
+        submitting={deleting}
+        error={deleteError}
+        onConfirm={handleDelete}
       />
     </div>
   );
