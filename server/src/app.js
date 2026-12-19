@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import mongoose from "mongoose";
+import authRoutes from "./routes/authRoutes.js";
 
 const app = express();
 
@@ -24,6 +25,9 @@ app.get("/api/health", (_req, res) => {
   });
 });
 
+// API routes
+app.use("/api/auth", authRoutes);
+
 // 404 handler
 app.use((req, res) => {
   res.status(404).json({
@@ -34,7 +38,9 @@ app.use((req, res) => {
 // Central error handler
 app.use((err, _req, res, _next) => {
   console.error(err.stack);
-  res.status(err.status || 500).json({
+  const isValidationOrCast =
+    err.name === "ValidationError" || err.name === "CastError";
+  res.status(isValidationOrCast ? 400 : err.status || 500).json({
     message: err.message || "Internal server error",
   });
 });
