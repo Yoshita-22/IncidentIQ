@@ -7,6 +7,10 @@ import {
   updateIncident,
   updateSeverity,
   assignIncident,
+  changeStatus,
+  addNote,
+  resolveIncident,
+  deleteIncident,
 } from "../controllers/incidentController.js";
 
 const router = Router();
@@ -23,5 +27,9 @@ router.patch(
   updateSeverity
 );
 router.patch("/:id/assign", requireRole("Admin", "Team Lead"), assignIncident);
+router.patch("/:id/status", changeStatus);
+router.post("/:id/notes", addNote);
+router.post("/:id/resolve", resolveIncident);
+router.delete("/:id", requireRole("Admin"), deleteIncident);
 
 export default router;

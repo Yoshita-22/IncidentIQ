@@ -172,3 +172,98 @@ export async function assignIncident(req, res) {
   const populated = await populateIncident(incident._id);
   res.json(serializeIncident(populated));
 }
+
+const forbidden = (res) =>
+  res
+    .status(403)
+    .json({ message: "You do not have permission to perform this action" });
+
+export async function changeStatus(req, res) {
+  const incident = await findIncidentOr404(req, res);
+  if (!incident) return;
+  if (!canManageIncident(req.user, incident)) return forbidden(res);
+
+  if (req.body?.status !== "Investigating") {
+    return res
+      .status(400)
+      .json({ message: "Status can only be changed to Investigating" });
+  }
+  if (incident.status !== "Open") {
+    return res
+      .status(400)
+      .json({ message: "Only Open incidents can move to Investigating" });
+  }
+
+  incident.status = "Investigating";
+  await incident.save();
+  await addLog(
+    incident,
+    req.user,
+    "status_changed",
+    "changed status to Investigating"
+  );
+
+  const populated = await populateIncident(incident._id);
+  res.json(serializeIncident(populated));
+}
+
+export async function addNote(req, res) {
+  const incident = await findIncidentOr404(req, res);
+  if (!incident) return;
+  if (!canManageIncident(req.user, incident)) return forbidden(res);
+
+  const message =
+    typeof req.body?.message === "string" ? req.body.message.trim() : "";
+  if (!message) {
+    return res.status(400).json({ message: "Note message is required" });
+  }
+
+  const log = await ActivityLog.create({
+    incident: incident._id,
+    actor: req.user._id,
+    type: "note",
+    message,
+  });
+  await log.populate("actor", "name role");
+  res.status(201).json(serializeLog(log));
+}
+
+export async function resolveIncident(req, res) {
+  const incident = await findIncidentOr404(req, res);
+  if (!incident) return;
+  if (!canManageIncident(req.user, incident)) return forbidden(res);
+
+  if (incident.status === "Resolved") {
+    return res.status(400).json({ message: "Incident is already resolved" });
+  }
+  const notes =
+    typeof req.body?.resolutionNotes === "string"
+      ? req.body.resolutionNotes.trim()
+      : "";
+  if (!notes) {
+    return res.status(400).json({ message: "Resolution notes are required" });
+  }
+
+  incident.status = "Resolved";
+  incident.resolutionNotes = notes;
+  incident.resolvedAt = new Date();
+  await incident.save();
+  await addLog(
+    incident,
+    req.user,
+    "resolved",
+    "marked the incident as resolved"
+  );
+
+  const populated = await populateIncident(incident._id);
+  res.json(serializeIncident(populated));
+}
+
+export async function deleteIncident(req, res) {
+  const incident = await findIncidentOr404(req, res);
+  if (!incident) return;
+
+  await ActivityLog.deleteMany({ incident: incident._id });
+  await incident.deleteOne();
+  res.json({ message: "Incident deleted" });
+}
