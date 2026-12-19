@@ -1,62 +1,60 @@
-import { useEffect, useState } from "react";
-import axios from "axios";
+import { Navigate, Route, Routes } from "react-router-dom";
+import { ToastProvider } from "./components/ui/Toast.jsx";
+import { AuthProvider, useAuth } from "./auth/AuthContext.jsx";
+import { ProtectedRoute } from "./auth/ProtectedRoute.jsx";
+import { homePathFor } from "./auth/permissions.js";
+import { AppShell } from "./components/layout/AppShell.jsx";
+import LoginPage from "./pages/LoginPage.jsx";
+import DashboardPage from "./pages/DashboardPage.jsx";
+import AnalyticsPage from "./pages/AnalyticsPage.jsx";
+import IncidentsPage from "./pages/IncidentsPage.jsx";
+import NewIncidentPage from "./pages/NewIncidentPage.jsx";
+import IncidentDetailPage from "./pages/IncidentDetailPage.jsx";
+import NotFoundPage from "./pages/NotFoundPage.jsx";
+
+function HomeRedirect() {
+  const { user } = useAuth();
+  return <Navigate to={homePathFor(user)} replace />;
+}
 
 function App() {
-  const [health, setHealth] = useState(null);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    axios
-      .get("/api/health")
-      .then((res) => setHealth(res.data))
-      .catch(() =>
-        setError("Unable to reach the API. Is the server running on port 5000?")
-      );
-  }, []);
-
-  const apiStatus = health ? "Connected" : error ? "Offline" : "Checking...";
-  const dbStatus = health
-    ? health.database === "connected"
-      ? "Connected"
-      : "Disconnected"
-    : "Checking...";
-
-  const badgeClass = (ok) => (ok ? "badge ok" : "badge");
-
   return (
-    <main className="app">
-      <header className="hero">
-        <p className="eyebrow">Incident Management Platform</p>
-        <h1>IncidentIQ</h1>
-        <p className="tagline">
-          Report, assign, investigate, and resolve technical incidents from one
-          centralized dashboard.
-        </p>
-      </header>
-
-      <section className="status-card">
-        <h2>Setup status</h2>
-        <ul>
-          <li>
-            <span>React + Vite</span>
-            <span className="badge ok">Ready</span>
-          </li>
-          <li>
-            <span>Express API</span>
-            <span className={badgeClass(Boolean(health))}>{apiStatus}</span>
-          </li>
-          <li>
-            <span>MongoDB (Mongoose)</span>
-            <span
-              className={badgeClass(health?.database === "connected")}
-            >
-              {dbStatus}
-            </span>
-          </li>
-        </ul>
-        {error && <p className="error">{error}</p>}
-      </section>
-    </main>
+    <ToastProvider>
+      <AuthProvider>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route
+            element={
+              <ProtectedRoute>
+                <AppShell />
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<HomeRedirect />} />
+            <Route
+              path="dashboard"
+              element={
+                <ProtectedRoute allowedRoles={["Admin"]}>
+                  <DashboardPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="analytics"
+              element={
+                <ProtectedRoute allowedRoles={["Admin"]}>
+                  <AnalyticsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route path="incidents" element={<IncidentsPage />} />
+            <Route path="incidents/new" element={<NewIncidentPage />} />
+            <Route path="incidents/:id" element={<IncidentDetailPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Route>
+        </Routes>
+      </AuthProvider>
+    </ToastProvider>
   );
 }
 
