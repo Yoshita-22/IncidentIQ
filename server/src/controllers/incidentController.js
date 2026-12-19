@@ -1,7 +1,8 @@
+import mongoose from "mongoose";
 import Incident from "../models/Incident.js";
 import ActivityLog from "../models/ActivityLog.js";
 import User from "../models/User.js";
-import { serializeIncident } from "../utils/serialize.js";
+import { serializeIncident, serializeLog } from "../utils/serialize.js";
 import { canViewIncident, canManageIncident } from "../utils/permissions.js";
 
 export { canViewIncident, canManageIncident };
@@ -73,4 +74,101 @@ export async function createIncident(req, res) {
 
   const populated = await populateIncident(incident._id);
   res.status(201).json(serializeIncident(populated));
+}
+
+async function findIncidentOr404(req, res) {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    res.status(404).json({ message: "Incident not found" });
+    return null;
+  }
+  const incident = await Incident.findById(req.params.id);
+  if (!incident) {
+    res.status(404).json({ message: "Incident not found" });
+    return null;
+  }
+  return incident;
+}
+
+export async function getIncident(req, res) {
+  const found = await findIncidentOr404(req, res);
+  if (!found) return;
+
+  const incident = await populateIncident(found._id);
+  if (!canViewIncident(req.user, incident)) {
+    return res
+      .status(403)
+      .json({ message: "You do not have permission to view this incident" });
+  }
+
+  const logs = await ActivityLog.find({ incident: incident._id })
+    .sort({ createdAt: 1, _id: 1 })
+    .populate("actor", "name role");
+
+  res.json({
+    ...serializeIncident(incident),
+    activity: logs.map(serializeLog),
+  });
+}
+
+export async function updateIncident(req, res) {
+  const incident = await findIncidentOr404(req, res);
+  if (!incident) return;
+
+  const body = req.body ?? {};
+  const allowed = ["title", "description", "service"];
+  const provided = allowed.filter((key) => body[key] !== undefined);
+  if (provided.length === 0) {
+    return res.status(400).json({ message: "No fields to update" });
+  }
+  for (const key of provided) {
+    incident[key] = body[key];
+  }
+  await incident.save();
+  await addLog(incident, req.user, "updated", "updated the incident details");
+
+  const populated = await populateIncident(incident._id);
+  res.json(serializeIncident(populated));
+}
+
+export async function updateSeverity(req, res) {
+  const incident = await findIncidentOr404(req, res);
+  if (!incident) return;
+
+  incident.severity = req.body?.severity;
+  await incident.save();
+  await addLog(
+    incident,
+    req.user,
+    "severity_changed",
+    `changed severity to ${incident.severity}`
+  );
+
+  const populated = await populateIncident(incident._id);
+  res.json(serializeIncident(populated));
+}
+
+export async function assignIncident(req, res) {
+  const incident = await findIncidentOr404(req, res);
+  if (!incident) return;
+
+  const { assigneeId } = req.body ?? {};
+  let assignee = null;
+  if (assigneeId && mongoose.isValidObjectId(assigneeId)) {
+    assignee = await User.findOne({ _id: assigneeId, role: "Engineer" });
+  }
+  if (!assignee) {
+    return res.status(400).json({ message: "Assignee must be an Engineer" });
+  }
+
+  incident.assignee = assignee._id;
+  await incident.save();
+  await addLog(
+    incident,
+    req.user,
+    "assigned",
+    `assigned this incident to ${assignee.name}`
+  );
+
+  const populated = await populateIncident(incident._id);
+  res.json(serializeIncident(populated));
 }
