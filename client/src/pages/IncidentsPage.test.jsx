@@ -96,6 +96,26 @@ describe("IncidentsPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("keeps spaces in the search box and searches service names", async () => {
+    fetchIncidents.mockResolvedValue([baseIncident, secondIncident]);
+    renderWithProviders(<IncidentsPage />, {
+      route: "/incidents",
+      path: "/incidents",
+    });
+
+    await screen.findByText("Payment API returning HTTP 500 errors");
+    const search = screen.getByLabelText("Search incidents");
+    await userEvent.type(search, "orders api");
+
+    expect(search).toHaveValue("orders api");
+    expect(
+      await screen.findByText("Order history endpoint returns 404")
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Payment API returning HTTP 500 errors")
+    ).toBeNull();
+  });
+
   it("shows the assignee filter to Admin but not to Engineer", async () => {
     setUser(engineer);
     fetchIncidents.mockResolvedValue([baseIncident]);

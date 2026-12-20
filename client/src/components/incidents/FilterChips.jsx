@@ -4,7 +4,7 @@ import { SORT_LABELS } from "./IncidentFilters.jsx";
 
 export function FilterChips({ filters, onChange, engineers = [] }) {
   const chips = [];
-  if (filters.q) {
+  if (filters.q.trim()) {
     chips.push({ key: "q", label: `Search: "${filters.q}"` });
   }
   if (filters.status) {

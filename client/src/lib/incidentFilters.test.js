@@ -10,6 +10,7 @@ const incidents = [
   {
     id: "i1",
     title: "Payment API returning 500",
+    service: "Payments API",
     severity: "High",
     status: "Open",
     assignee: { id: "e1", name: "Rahul" },
@@ -18,6 +19,7 @@ const incidents = [
   {
     id: "i2",
     title: "Checkout timeout",
+    service: "Checkout Web",
     severity: "Medium",
     status: "Open",
     assignee: null,
@@ -26,6 +28,7 @@ const incidents = [
   {
     id: "i3",
     title: "Order 404",
+    service: "Orders API",
     severity: "Low",
     status: "Resolved",
     assignee: { id: "e1", name: "Rahul" },
@@ -34,6 +37,7 @@ const incidents = [
   {
     id: "i4",
     title: "Payment retry failed",
+    service: "Billing API",
     severity: "Critical",
     status: "Open",
     assignee: { id: "e2", name: "Priya" },
@@ -64,6 +68,12 @@ describe("parseFilters", () => {
     );
     expect(parseFilters(new URLSearchParams(""))).toEqual(DEFAULT_FILTERS);
   });
+
+  it("preserves spaces typed into the search box", () => {
+    expect(parseFilters(new URLSearchParams("q=Payment+API+")).q).toBe(
+      "Payment API "
+    );
+  });
 });
 
 describe("filtersToParams", () => {
@@ -87,6 +97,13 @@ describe("filtersToParams", () => {
       })
     ).toEqual({ q: "pay", sort: "oldest" });
   });
+
+  it("preserves raw search text but omits blank searches", () => {
+    expect(
+      filtersToParams({ ...DEFAULT_FILTERS, q: "Payment " })
+    ).toEqual({ q: "Payment " });
+    expect(filtersToParams({ ...DEFAULT_FILTERS, q: "   " })).toEqual({});
+  });
 });
 
 describe("filterAndSortIncidents", () => {
@@ -108,8 +125,12 @@ describe("filterAndSortIncidents", () => {
     ]);
   });
 
-  it("sorts newest, oldest and by severity then recency", () => {
-    expect(titles({ sort: "newest" })[0]).toBe("Checkout timeout");
+  it("matches service names as well as titles", () => {
+    expect(titles({ q: "orders api" })).toEqual(["Order 404"]);
+    expect(titles({ q: "billing" })).toEqual(["Payment retry failed"]);
+  });
+
+  it("sorts newest, oldest and by severity then recency", () => {    expect(titles({ sort: "newest" })[0]).toBe("Checkout timeout");
     expect(titles({ sort: "oldest" })[0]).toBe("Order 404");
     expect(titles({ sort: "severity" })).toEqual([
       "Payment retry failed",

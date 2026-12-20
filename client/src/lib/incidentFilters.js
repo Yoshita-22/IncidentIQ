@@ -18,7 +18,7 @@ export function parseFilters(searchParams) {
   const sort = get("sort");
 
   return {
-    q: get("q").trim(),
+    q: get("q"),
     status: STATUSES.includes(status) ? status : "",
     severity: SEVERITIES.includes(severity) ? severity : "",
     assignee: get("assignee").trim(),
@@ -29,7 +29,7 @@ export function parseFilters(searchParams) {
 export function filtersToParams(filters = {}) {
   const merged = { ...DEFAULT_FILTERS, ...filters };
   const params = {};
-  if (merged.q) params.q = merged.q;
+  if (merged.q.trim()) params.q = merged.q;
   if (merged.status) params.status = merged.status;
   if (merged.severity) params.severity = merged.severity;
   if (merged.assignee) params.assignee = merged.assignee;
@@ -44,8 +44,10 @@ export function filterAndSortIncidents(incidents = [], filters = DEFAULT_FILTERS
   const q = f.q.trim().toLowerCase();
 
   const filtered = incidents.filter((incident) => {
-    if (q && !String(incident.title ?? "").toLowerCase().includes(q)) {
-      return false;
+    if (q) {
+      const haystack = `${incident.title ?? ""} ${incident.service ?? ""}`
+        .toLowerCase();
+      if (!haystack.includes(q)) return false;
     }
     if (f.status && incident.status !== f.status) return false;
     if (f.severity && incident.severity !== f.severity) return false;

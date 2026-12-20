@@ -26,7 +26,7 @@ export function IncidentFilters({
         </span>
         <Input
           aria-label="Search incidents"
-          placeholder="Search by title..."
+          placeholder="Search by title or service..."
           value={filters.q}
           onChange={(event) => onChange({ q: event.target.value })}
         />
