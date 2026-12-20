@@ -9,6 +9,8 @@ import { getErrorMessage } from "../api/client.js";
 import {
   DEFAULT_FILTERS,
   parseFilters,
+  parsePage,
+  paginate,
   filtersToParams,
   filterAndSortIncidents,
 } from "../lib/incidentFilters.js";
@@ -19,6 +21,7 @@ import Skeleton from "../components/ui/Skeleton.jsx";
 import { IncidentFilters } from "../components/incidents/IncidentFilters.jsx";
 import { FilterChips } from "../components/incidents/FilterChips.jsx";
 import { IncidentTable } from "../components/incidents/IncidentTable.jsx";
+import { Pagination } from "../components/incidents/Pagination.jsx";
 
 const primaryLinkClass =
   "inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-500";
@@ -49,12 +52,22 @@ export default function IncidentsPage() {
   const [error, setError] = useState("");
 
   const filters = useMemo(() => parseFilters(searchParams), [searchParams]);
+  const page = useMemo(() => parsePage(searchParams), [searchParams]);
   const showAssignee = isAdminOrLead(user);
 
   const updateFilters = useCallback(
     (patch) => {
       const merged = { ...filters, ...patch };
       setSearchParams(filtersToParams(merged), { replace: true });
+    },
+    [filters, setSearchParams]
+  );
+
+  const updatePage = useCallback(
+    (nextPage) => {
+      const params = filtersToParams(filters);
+      if (nextPage > 1) params.page = String(nextPage);
+      setSearchParams(params, { replace: true });
     },
     [filters, setSearchParams]
   );
@@ -88,6 +101,8 @@ export default function IncidentsPage() {
     () => filterAndSortIncidents(incidents, filters),
     [incidents, filters]
   );
+
+  const paged = useMemo(() => paginate(visible, page), [visible, page]);
 
   const countLabel = `${visible.length} ${
     visible.length === 1 ? "incident" : "incidents"
@@ -164,7 +179,17 @@ export default function IncidentsPage() {
               }
             />
           ) : (
-            <IncidentTable incidents={visible} />
+            <div className="space-y-4">
+              <IncidentTable incidents={paged.items} />
+              <Pagination
+                page={paged.page}
+                totalPages={paged.totalPages}
+                total={paged.total}
+                from={paged.from}
+                to={paged.to}
+                onPageChange={updatePage}
+              />
+            </div>
           )}
         </>
       )}

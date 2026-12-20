@@ -1,7 +1,10 @@
 import { describe, it, expect } from "vitest";
 import {
   DEFAULT_FILTERS,
+  PAGE_SIZE,
   parseFilters,
+  parsePage,
+  paginate,
   filtersToParams,
   filterAndSortIncidents,
 } from "./incidentFilters.js";
@@ -76,8 +79,7 @@ describe("parseFilters", () => {
   });
 });
 
-describe("filtersToParams", () => {
-  it("omits empty and default values", () => {
+describe("filtersToParams", () => {  it("omits empty and default values", () => {
     expect(
       filtersToParams({
         q: "",
@@ -103,6 +105,40 @@ describe("filtersToParams", () => {
       filtersToParams({ ...DEFAULT_FILTERS, q: "Payment " })
     ).toEqual({ q: "Payment " });
     expect(filtersToParams({ ...DEFAULT_FILTERS, q: "   " })).toEqual({});
+  });
+});
+
+describe("pagination", () => {
+  it("parses a valid page and falls back to one for invalid values", () => {
+    expect(parsePage(new URLSearchParams("page=3"))).toBe(3);
+    expect(parsePage(new URLSearchParams(""))).toBe(1);
+    expect(parsePage(new URLSearchParams("page=0"))).toBe(1);
+    expect(parsePage(new URLSearchParams("page=-2"))).toBe(1);
+    expect(parsePage(new URLSearchParams("page=abc"))).toBe(1);
+    expect(parsePage(new URLSearchParams("page=1.5"))).toBe(1);
+  });
+
+  it("slices items into pages and clamps out-of-range pages", () => {
+    const items = Array.from({ length: 23 }, (_, index) => index + 1);
+
+    expect(PAGE_SIZE).toBe(10);
+    expect(paginate(items, 3)).toEqual({
+      items: [21, 22, 23],
+      page: 3,
+      totalPages: 3,
+      total: 23,
+      from: 21,
+      to: 23,
+    });
+    expect(paginate(items, 99).page).toBe(3);
+    expect(paginate([], 1)).toEqual({
+      items: [],
+      page: 1,
+      totalPages: 1,
+      total: 0,
+      from: 0,
+      to: 0,
+    });
   });
 });
 

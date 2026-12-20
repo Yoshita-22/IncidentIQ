@@ -64,6 +64,21 @@ const secondIncident = {
   resolvedAt: "2026-12-18T10:00:00.000Z",
 };
 
+function makeIncidents(count) {
+  return Array.from({ length: count }, (_, index) => {
+    const n = index + 1;
+    const label = String(n).padStart(2, "0");
+    return {
+      ...baseIncident,
+      id: `m${n}`,
+      title: `Incident ${label}`,
+      service: `Service ${label}`,
+      createdAt: `2026-12-19T00:${label}:00.000Z`,
+      updatedAt: `2026-12-19T00:${label}:00.000Z`,
+    };
+  });
+}
+
 beforeEach(() => {
   setUser(admin);
   fetchIncidents.mockReset();
@@ -114,6 +129,50 @@ describe("IncidentsPage", () => {
     expect(
       screen.queryByText("Payment API returning HTTP 500 errors")
     ).toBeNull();
+  });
+
+  it("paginates incidents ten per page and navigates between pages", async () => {
+    fetchIncidents.mockResolvedValue(makeIncidents(11));
+    renderWithProviders(<IncidentsPage />, {
+      route: "/incidents",
+      path: "/incidents",
+    });
+
+    expect(await screen.findByText("Incident 11")).toBeInTheDocument();
+    expect(screen.getByText("Incident 02")).toBeInTheDocument();
+    expect(screen.queryByText("Incident 01")).toBeNull();
+    expect(screen.getByText("Showing 1–10 of 11")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
+
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
+
+    expect(await screen.findByText("Incident 01")).toBeInTheDocument();
+    expect(screen.queryByText("Incident 11")).toBeNull();
+    expect(screen.getByText("Showing 11–11 of 11")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+
+    await userEvent.click(screen.getByRole("button", { name: "Previous" }));
+    expect(await screen.findByText("Incident 11")).toBeInTheDocument();
+  });
+
+  it("resets to the first page when filters change", async () => {
+    fetchIncidents.mockResolvedValue(makeIncidents(11));
+    renderWithProviders(<IncidentsPage />, {
+      route: "/incidents?page=2",
+      path: "/incidents",
+    });
+
+    expect(await screen.findByText("Incident 01")).toBeInTheDocument();
+    expect(screen.queryByText("Incident 11")).toBeNull();
+
+    await userEvent.type(screen.getByLabelText("Search incidents"), "incident");
+
+    expect(await screen.findByText("Incident 11")).toBeInTheDocument();
+    expect(screen.queryByText("Incident 01")).toBeNull();
+    expect(screen.getByRole("button", { name: "1" })).toHaveAttribute(
+      "aria-current",
+      "page"
+    );
   });
 
   it("shows the assignee filter to Admin but not to Engineer", async () => {

@@ -11,6 +11,30 @@ export const DEFAULT_FILTERS = {
 const SORTS = ["newest", "oldest", "severity"];
 const SEVERITY_RANK = { Critical: 0, High: 1, Medium: 2, Low: 3 };
 
+export const PAGE_SIZE = 10;
+
+export function parsePage(searchParams) {
+  const raw = Number(searchParams?.get?.("page"));
+  return Number.isInteger(raw) && raw > 0 ? raw : 1;
+}
+
+export function paginate(items = [], page = 1, pageSize = PAGE_SIZE) {
+  const total = items.length;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const safePage = Math.min(Math.max(1, page), totalPages);
+  const start = (safePage - 1) * pageSize;
+  const end = Math.min(start + pageSize, total);
+
+  return {
+    items: items.slice(start, end),
+    page: safePage,
+    totalPages,
+    total,
+    from: total === 0 ? 0 : start + 1,
+    to: end,
+  };
+}
+
 export function parseFilters(searchParams) {
   const get = (key) => searchParams?.get?.(key) ?? "";
   const status = get("status");
