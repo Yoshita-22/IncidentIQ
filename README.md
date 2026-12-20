@@ -1,87 +1,202 @@
 # IncidentIQ
 
-MERN-stack incident management platform. See [PROJECT.md](./PROJECT.md) for the full project overview, roles, features, and data model.
+IncidentIQ is a full-stack (MERN) incident management platform that helps software engineering teams **report, track, assign, investigate, and resolve technical incidents** from one centralized place.
+
+It replaces scattered emails, chat threads, and spreadsheets with a role-based workflow:
+
+**Report → Assign → Investigate → Resolve → Review**
+
+---
+
+## The Problem It Solves
+
+When a production issue happens — for example, a payment API suddenly returning HTTP 500 errors — teams need to answer quickly:
+
+- What broke, and which service is affected?
+- How severe is it?
+- Who owns the fix?
+- What has been tried so far?
+- Is it resolved, and how was it fixed?
+- How long are incidents taking to resolve overall?
+
+Without a central system, this information gets lost across messages and spreadsheets. IncidentIQ provides:
+
+- A single source of truth for every incident
+- Clear ownership through engineer assignment
+- Controlled lifecycle tracking: `Open → Investigating → Resolved`
+- An activity timeline and investigation notes for auditability
+- Role-based access so Admin, Team Lead, and Engineer each see and do only what they should
+- Dashboard and analytics for incident volume, severity, and resolution performance
+
+---
+
+## Roles & Permissions
+
+| Capability | Admin | Team Lead | Engineer |
+|---|---:|---:|---:|
+| View all incidents | Yes | Yes | Assigned or reported only |
+| Report an incident | Yes | Yes | Yes (unassigned, reporter = self) |
+| Assign / reassign an Engineer | Yes | Yes | No |
+| Edit incident details (title, description, service) | Yes | Yes | No |
+| Change severity | Yes | Yes | No |
+| Start investigating (`Open → Investigating`) | Yes | Yes | Assigned incidents only |
+| Add investigation notes | Yes | Yes | Assigned incidents only |
+| Mark resolved with resolution notes | Yes | Yes | Assigned incidents only |
+| Delete an incident | Yes | No | No |
+| Dashboard & Analytics | Yes | No | No |
+
+Enforcement exists in both the React UI and the Express API. Unauthorized API actions return `403`; unauthenticated requests return `401`.
+
+---
+
+## Features Implemented
+
+### Authentication & Access Control
+- Email/password login with JWT Bearer authentication (bcrypt-hashed passwords)
+- Session restoration via `/api/auth/me`
+- Protected routes and role-gated pages
+- Mid-session expiry handling: a `401` clears the session and redirects to `/login` with **"Session expired. Please sign in again."**
+- Non-Admin users visiting `/dashboard` or `/analytics` are redirected to `/incidents` with a toast: **"You do not have access to that page"**
+- 404 Not Found page with a home link per role
+
+### Incident List
+- Role-scoped incident list (newest first by default)
+- **Search** by incident title **or affected service/API name** (case-insensitive, multi-word searches supported)
+- **Filters:** status, severity, and assignee (assignee filter available to Admin/Team Lead)
+- **Sorting:** newest, oldest, or severity
+- Filter state is synced with URL query parameters:
+  `?q=&status=&severity=&assignee=&sort=&page=`
+- Removable active filter chips and "Clear all"
+- **Client-side pagination:** 10 incidents per page, with Previous/Next and page numbers; filters reset to page 1
+- Loading skeletons, error state with Retry, and empty states:
+  - `No incidents yet`
+  - `No incidents match these filters`
+
+### Report Incident
+- Form with required validation: Title, Description, Affected service, Severity
+- Admin and Team Lead can assign an Engineer during creation
+- Engineers create unassigned incidents with themselves as reporter
+- Success toast **"Incident reported"** and redirect to the new incident detail page
+
+### Incident Detail
+- Severity, status, and age pills/badges plus reporter, assignee, service, created date
+- Role-gated action bar:
+  - **Start Investigating** (`Open → Investigating`)
+  - **Mark Resolved** with required resolution notes
+  - **Edit details** dialog (Title, Description, Affected service)
+  - Inline **Severity** and **Assignee** selectors for Admin/Team Lead
+  - **Delete** confirmation dialog for Admin only
+- Investigation notes composer for Admin, Team Lead, and assigned Engineer on unresolved incidents
+- Resolution notes card shown for resolved incidents
+- Activity timeline (oldest first) recording creation, assignment, severity changes, status changes, edits, notes, and resolution
+- Loading skeletons and error state with Retry
+
+### Dashboard (Admin only)
+- KPI cards: **Total, Open, Investigating, Resolved**
+- **Severity breakdown** with colored bars, counts, and percentages
+- **Recent incidents** list showing the 5 newest incidents with links, severity/status pills, assignee, and relative time
+
+### Analytics (Admin only)
+- **MTTR (Mean Time To Resolve)** — shows `—` and "No resolved incidents yet" when there is no resolved data
+- **Resolved vs Unresolved** donut chart with percentage and legend
+- **Severity distribution** bars with counts and percentages
+- Safe rendering with zero incidents (no `NaN` or `undefined`)
+
+### UI / UX
+- Light SaaS interface: `slate-100` canvas, white cards, `indigo-600` primary, Segoe UI system font
+- Responsive layout with desktop sidebar and mobile navigation drawer
+- Account dropdown with sign out
+- Accessible Radix UI primitives for Dialog, Select, Dropdown Menu, and Toast
+- Text-labeled severity/status pills
+- Action feedback through success/error toasts
+
+---
 
 ## Tech Stack
 
-- **Frontend:** React 19 + Vite, React Router, Axios
-- **Backend:** Node.js + Express 5
-- **Database:** MongoDB + Mongoose
-- **Dev tooling:** Nodemon, Concurrently
+| Layer | Technology |
+|---|---|
+| Frontend | React 19, Vite 8, React Router 7, Axios |
+| Styling | Tailwind CSS v4, clsx |
+| UI primitives | Radix UI (Dialog, Select, Dropdown Menu, Toast), lucide-react |
+| Backend | Node.js, Express 5 |
+| Database | MongoDB, Mongoose 9 |
+| Auth | JSON Web Tokens (`jsonwebtoken`), `bcryptjs` |
+| Testing | Vitest, Supertest, Testing Library, jsdom, user-event |
+
+---
 
 ## Project Structure
 
-```
+```text
 IncidentIQ/
-├── PROJECT.md            # Project overview and requirements
-├── package.json          # Root scripts (run client + server together)
-├── client/               # React frontend (Vite)
-│   ├── index.html
-│   ├── vite.config.js    # Dev server + /api proxy to port 5000
+├── PROJECT.md
+├── README.md
+├── package.json                 # Root scripts (dev, build, test, seed)
+├── client/                      # React + Vite SPA
+│   ├── vite.config.js           # Dev proxy /api → localhost:5000 + Vitest config
 │   └── src/
-│       ├── main.jsx
-│       ├── App.jsx
-│       └── index.css
-└── server/               # Express + Mongoose API
-    ├── .env              # Local environment variables (not committed)
-    ├── .env.example      # Environment variable template
+│       ├── App.jsx              # Providers + route table
+│       ├── api/                 # Axios client + auth/users/incidents APIs
+│       ├── auth/                # AuthContext, ProtectedRoute, permission helpers
+│       ├── components/
+│       │   ├── analytics/       # KpiCard, SeverityBars, ResolutionDonut
+│       │   ├── incidents/       # Pills, filters, table, pagination, timeline, dialogs
+│       │   ├── layout/          # AppShell, Sidebar, Topbar
+│       │   └── ui/              # Button, Badge, Card, Input, Select, Dialog, Toast, etc.
+│       ├── lib/                 # Constants, formatting, stats, filter + pagination helpers
+│       ├── pages/               # Login, Incidents, New Incident, Detail, Dashboard, Analytics, 404
+│       └── test/                # Test setup and render helper
+└── server/                      # Express REST API
+    ├── .env.example
     └── src/
-        ├── index.js      # Entry point: loads env, connects DB, starts server
-        ├── app.js        # Express app, middleware, routes
-        ├── config/db.js  # MongoDB connection
-        ├── models/       # Mongoose schemas (Users, Incidents, ActivityLogs)
-        ├── controllers/  # Route handlers
-        ├── routes/       # API routes
-        └── middleware/   # Auth, error handling, etc.
-```
+        ├── index.js             # Loads env, connects MongoDB, starts server
+        ├── app.js               # Express app, middleware, routes, error handling
+        ├── seed.js / seedCli.js # Demo data seeding
+        ├── models/              # User, Incident, ActivityLog
+        ├── controllers/         # Auth, user, incident handlers
+        ├── routes/              # /api/auth, /api/users, /api/incidents
+        ├── middleware/          # requireAuth, requireRole
+        ├── utils/               # JWT, serializers, permissions
+        └── test/                # Vitest + Supertest suites and factories
 
-## Prerequisites
+## Setup & Installation
 
-- Node.js 18+ (tested on Node 24)
-- npm
-- MongoDB running locally on `mongodb://127.0.0.1:27017`
+**Prerequisites:** Node.js 18+, npm, MongoDB running locally.
 
-## Getting Started
+1. Install dependencies from the project root:
 
-Install all dependencies (root, server, client):
+   ```bash
+   npm run install:all
+## Environment Setup
 
-```bash
-npm run install:all
-```
+2. Create `server/.env` from `server/.env.example` and configure the following variables:
 
-Run both the API and the React dev server:
+   ```env
+   PORT=5000
+   MONGO_URI=mongodb://127.0.0.1:27017/incidentiq
+   CLIENT_URL=http://localhost:5173
+   JWT_SECRET=change-this-secret-in-production
+   JWT_EXPIRES_IN=1d
+2. Seed demo data (optional):
 
-```bash
+npm --prefix server run seed
+
+
+Note: This resets the database and creates the demo users and incidents listed below.
+Run the Application
+Start the backend and frontend together:
 npm run dev
-```
 
-| Service | URL |
-|---|---|
-| React client | http://localhost:5173 |
-| Express API | http://localhost:5000 |
-| Health check | http://localhost:5000/api/health |
 
-Other scripts:
-
-```bash
-npm run dev:server   # API only (nodemon)
-npm run dev:client   # React only (Vite)
-npm run build        # Production build of the React client
-npm start            # Start API with plain node
-```
-
-## Environment Variables (`server/.env`)
-
-| Variable | Default | Purpose |
-|---|---|---|
-| `PORT` | `5000` | Express server port |
-| `MONGO_URI` | `mongodb://127.0.0.1:27017/incidentiq` | MongoDB connection string |
-| `CLIENT_URL` | `http://localhost:5173` | Allowed CORS origin |
-| `JWT_SECRET` | — | Secret for signing auth tokens (update before production) |
-| `JWT_EXPIRES_IN` | `1d` | Auth token lifetime |
-
-## API Endpoints
-
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/api/health` | Server + database health check |
+Service	URL
+Frontend	http://localhost:5173
+Backend API	http://localhost:5000/api
+Demo Accounts
+Available after seeding. All accounts use the password password123.
+| Role | Name | Email | Password |
+|---|---|---|---|
+| Admin | Asha Rao | `admin@incidentiq.dev` | `password123` |
+| Team Lead | Vikram Shah | `lead@incidentiq.dev` | `password123` |
+| Engineer | Rahul Mehta | `engineer@incidentiq.dev` | `password123` |
+| Engineer | Priya Nair | `engineer2@incidentiq.dev` | `password123` |
