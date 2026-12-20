@@ -112,6 +112,64 @@ Enforcement exists in both the React UI and the Express API. Unauthorized API ac
 
 ---
 
+## Screenshots
+
+### Shared — Sign In
+
+<img src="screenshots/01-sign-in.png" alt="IncidentIQ sign-in screen" width="420" />
+
+One sign-in screen for every role. The demo account buttons fill in Admin, Team Lead, or Engineer credentials.
+
+### Admin — Asha Rao
+
+Admin has full access: Dashboard, Analytics, every incident, and complete lifecycle control including delete.
+
+**Dashboard** — total, open, investigating, and resolved counts, plus severity breakdown and recent incidents.
+
+<img src="screenshots/02-admin-dashboard.png" alt="Admin dashboard" width="720" />
+
+**Analytics** — average time to resolution (MTTR), resolved vs unresolved ratio, and severity distribution.
+
+<img src="screenshots/03-admin-analytics.png" alt="Admin analytics" width="720" />
+
+**Incidents** — search by title or service, then filter by status, severity, assignee, and sort order.
+
+<img src="screenshots/04-admin-incidents.png" alt="Admin incidents list" width="720" />
+
+**Pagination** — ten incidents per page with page numbers and the visible range.
+
+<img src="screenshots/05-admin-incidents-pagination.png" alt="Admin incident pagination" width="720" />
+
+**Report incident** — capture title, description, severity, affected service, and an optional assignee.
+
+<img src="screenshots/06-report-incident.png" alt="Report incident form" width="600" />
+
+**Incident detail** — edit details, change severity, assign an engineer, start investigating, resolve, delete, and post notes.
+
+<img src="screenshots/07-admin-incident-detail.png" alt="Admin incident detail" width="720" />
+
+**Activity timeline** — a readable audit trail of who reported, assigned, changed status, or added notes.
+
+<img src="screenshots/08-admin-incident-activity.png" alt="Incident activity timeline" width="720" />
+
+### Team Lead — Vikram Shah
+
+Team Lead can edit, reassign, change severity, resolve, and add notes, but cannot delete incidents and does not see Dashboard or Analytics.
+
+<img src="screenshots/09-team-lead-incident-detail.png" alt="Team Lead incident detail" width="720" />
+
+### Engineer — Priya Nair / Rahul Mehta
+
+Engineers see only incidents they reported or are assigned to, and act only on assigned incidents.
+
+**Incident list** — sidebar limited to Incidents, with search, status, severity, and sort filters.
+
+<img src="screenshots/10-engineer-incidents.png" alt="Engineer incidents list" width="720" />
+
+**Read-only detail** — an engineer viewing an incident assigned to someone else sees the description and activity, without action controls.
+
+<img src="screenshots/11-engineer-readonly-incident.png" alt="Engineer read-only incident detail" width="720" />
+
 ## Tech Stack
 
 | Layer | Technology |
@@ -133,6 +191,7 @@ IncidentIQ/
 ├── PROJECT.md
 ├── README.md
 ├── package.json                 # Root scripts (dev, build, test, seed)
+├── screenshots/                 # README screenshots grouped by role
 ├── client/                      # React + Vite SPA
 │   ├── vite.config.js           # Dev proxy /api → localhost:5000 + Vitest config
 │   └── src/
