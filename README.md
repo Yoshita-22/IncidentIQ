@@ -265,3 +265,32 @@ Available after seeding. All accounts use the password password123.
 | Team Lead | Vikram Shah | `lead@incidentiq.dev` | `password123` |
 | Engineer | Rahul Mehta | `engineer@incidentiq.dev` | `password123` |
 | Engineer | Priya Nair | `engineer2@incidentiq.dev` | `password123` |
+## Testing
+
+Run the full test suite from the project root:
+
+```bash
+npm test
+```
+## Test Coverage
+
+- Authentication, JWT handling, and session expiry
+- Role-based access for Admin, Team Lead, and Engineer
+- Incident creation, assignment, lifecycle, notes, resolution, and deletion
+- Validation and rejected unauthorized actions
+- Search, filters, sorting, URL state, and pagination
+- Routing, protected pages, dashboard, and analytics
+- Dialogs, toasts, and error/empty states
+
+**Note:** Server tests use a separate `incidentiq_test` database, so the application database is never modified.
+
+MongoDB must be running before executing the tests.
+### Code0 Use Cases
+
+1. **Application Understanding**
+   - Analyze the existing codebase and understand the application architecture, folder structure, component relationships, API flows, and role-based workflows.
+2. **Debugging & Refactoring**
+   - Identify and fix frontend/backend bugs, resolve API integration issues, improve error handling, and refactor code for better maintainability.
+
+3. **Testing & Validation**
+   - Generate and execute tests for authentication, JWT handling, role-based access control, incident lifecycle, API validation, and unauthorized access scenarios.
