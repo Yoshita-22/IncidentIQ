@@ -227,6 +227,7 @@ IncidentIQ/
 
    ```bash
    npm run install:all
+   ```
 ## Environment Setup
 
 2. Create `server/.env` from `server/.env.example` and configure the following variables:
@@ -237,22 +238,27 @@ IncidentIQ/
    CLIENT_URL=http://localhost:5173
    JWT_SECRET=change-this-secret-in-production
    JWT_EXPIRES_IN=1d
+   ```
 2. Seed demo data (optional):
-
+```
 npm --prefix server run seed
-
+```
 
 Note: This resets the database and creates the demo users and incidents listed below.
 Run the Application
 Start the backend and frontend together:
+```
 npm run dev
-
+```
 
 Service	URL
+```
 Frontend	http://localhost:5173
 Backend API	http://localhost:5000/api
+```
 Demo Accounts
 Available after seeding. All accounts use the password password123.
+
 | Role | Name | Email | Password |
 |---|---|---|---|
 | Admin | Asha Rao | `admin@incidentiq.dev` | `password123` |
