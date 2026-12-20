@@ -285,12 +285,38 @@ npm test
 **Note:** Server tests use a separate `incidentiq_test` database, so the application database is never modified.
 
 MongoDB must be running before executing the tests.
-### Code0 Use Cases
 
-1. **Application Understanding**
-   - Analyze the existing codebase and understand the application architecture, folder structure, component relationships, API flows, and role-based workflows.
-2. **Debugging & Refactoring**
-   - Identify and fix frontend/backend bugs, resolve API integration issues, improve error handling, and refactor code for better maintainability.
 
-3. **Testing & Validation**
-   - Generate and execute tests for authentication, JWT handling, role-based access control, incident lifecycle, API validation, and unauthorized access scenarios.
+## AI Development Experience — Code0
+
+I used the **Code0 VS Code extension** throughout development to understand the codebase, debug issues, refactor code, and design tests. Below are the main activities where I used it.
+
+### 1. Application Understanding
+
+- **Task:** Understand the project architecture, folder structure, component relationships, API flows, and role-based workflows.
+- **How Code0 helped:** It helped map how the React client and Express API connect — from `LoginPage` and `AuthContext` through `/api/auth/login`, JWT handling, protected routes, and role-gated UI. It also explained how the Express `routes → controllers → models` flow works and which endpoints are available to Admin, Team Lead, and Engineer users.
+- **What I independently verified:** I read the relevant files, started the application, signed in with each demo role, and confirmed the API calls, routes, and visible permissions matched the intended workflow.
+- **Outcome:** I had a clear architecture map of the application and could explain how authentication, authorization, incident lifecycle, and analytics work together.
+
+### 2. Debugging & Refactoring — Incident Search and Filter State
+
+- **Task:** Fix an issue where typing spaces in the incident search box was not working correctly, and extend search to include the affected service/API name.
+- **How Code0 helped:** It helped trace the issue to the URL-synced filter state, where the search query was being trimmed when read back from URL parameters. It also suggested updating the search logic to match both `title` and `service` fields and keeping raw search text while ignoring blank queries.
+- **What I independently verified:** I reproduced the problem before fixing it, reviewed the updated filter logic, added regression tests for multi-word searches and service-name search, and tested searching terms like `orders api` in the UI.
+- **Outcome:** Search now preserves spaces, matches both incident title and affected service, and does not create filter chips for blank searches.
+
+### 3. Refactoring — URL-Synced Pagination
+
+- **Task:** Add pagination to the incidents page without breaking existing filters, sorting, or search.
+- **How Code0 helped:** It suggested keeping pagination logic in reusable helpers (`parsePage`, `paginate`, `PAGE_SIZE = 10`) and adding a separate `Pagination` component. It also highlighted edge cases such as invalid page numbers, out-of-range pages, and resetting to page 1 when filters change.
+- **What I independently verified:** I reviewed the helper functions, added tests for page parsing, slicing, boundary ranges, and navigation, and manually checked page changes with more than 10 incidents.
+- **Outcome:** Incidents are paginated at 10 per page with Previous/Next and page-number controls, while search and filters remain synced in the URL and reset pagination when changed.
+
+### 4. Testing & Validation
+
+- **Task:** Design and validate tests for authentication, JWT handling, role-based access control, incident lifecycle, API validation, and unauthorized access.
+- **How Code0 helped:** It suggested test scenarios and edge cases, including invalid or missing tokens, `401` and `403` responses, role-scoped incident visibility, invalid status transitions, required resolution notes, Admin-only deletion, and client-side permission checks. It also helped structure API tests with Vitest + Supertest and UI tests with Vitest + Testing Library.
+- **What I independently verified:** I reviewed the assertions in each test rather than relying only on passing results, ran the server and client suites separately and together, and confirmed the expected status codes and UI behavior for restricted actions.
+- **Outcome:** All automated tests pass and the production client build succeeds.
+
+
